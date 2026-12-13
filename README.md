@@ -6,9 +6,12 @@ feature that solves it, and immediately try it. Some Python comparisons are
 included where useful.
 
 > **Education only:** This project uses fictional data. It is not a medical
-> device, does not assess patients or generate clinical alerts, and must not be
-> used for clinical decisions or with real patient information. A number
-> accepted by the program is not necessarily a valid or safe clinical reading.
+> device and must not be used for clinical decisions or with real patient
+> information. The example flags use arbitrary teaching thresholds, not a
+> validated protocol. They ignore clinical context and do not diagnose,
+> determine urgency, or recommend treatment. No flags does not mean a patient
+> is safe. A number accepted by the program is not necessarily a valid or safe
+> clinical reading.
 
 ## 1. Set up and run
 
@@ -34,9 +37,16 @@ Could not load Casey: invalid heart rate: invalid digit found in string
 Patient: Avery
   Heart rate: 72 bpm
   Oxygen saturation: 98%
+  Example rules: no flags (not a clinical assessment)
 Patient: Blair
   Heart rate: 115 bpm
   Oxygen saturation: not recorded
+  Example rule: oxygen saturation is missing
+Patient: Drew
+  Heart rate: 125 bpm
+  Oxygen saturation: 90%
+  Example flag: heart rate is at least 120 bpm
+  Example flag: oxygen saturation is at most 92%
 ```
 
 Cargo prints build messages as well; their details can vary. Casey's invalid
@@ -128,6 +138,7 @@ Cargo.toml       project metadata
 src/main.rs      fictional samples, loading, and reporting
 src/vitals.rs    measurements, parsing, and tests
 src/patient.rs   patient type and report method
+src/assessment.rs illustrative rules and tests
 ```
 
 `mod vitals;` tells Rust to load the module from `src/vitals.rs`; it does not
@@ -144,7 +155,39 @@ patient so the report can read it without taking ownership.
 program, and trace it from text to `Vitals`, then `Patient`, then report.
 What happens if its oxygen saturation is `None`?
 
-## 6. Test your assumptions
+## 6. Explore illustrative clinical rules
+
+The teaching example checks two invented thresholds for adult vital-sign
+measurements: heart rate **at least 120 bpm** and oxygen saturation **at most
+92%**. These numbers make the code concrete; they are not a validated clinical
+decision rule, and they omit context such as baseline, age, symptoms and
+measurement quality. The program does not interpret blood pressure, make a
+diagnosis, assign urgency, or recommend action.
+
+Open `src/assessment.rs`. `assess(&Vitals)` borrows measurements and returns a
+`Vec<Finding>`. `Finding` is an `enum` describing the two example flags and a
+missing oxygen value. An `if` checks heart rate; `match` checks all oxygen
+cases, including `None`:
+
+```rust
+match vitals.oxygen_saturation {
+    Some(value) if value <= 92 => findings.push(Finding::OxygenExampleThreshold),
+    None => findings.push(Finding::OxygenNotRecorded),
+    Some(_) => {}
+}
+```
+
+The guard `if value <= 92` narrows the first `Some` case, while `Some(_)`
+handles all remaining recorded values. Multiple findings are retained. The
+report prints “no flags” only when neither threshold is crossed and oxygen is
+recorded; it never labels that result normal or safe.
+
+**Try it:** change Drew's oxygen saturation from `"90"` to `"93"` and run
+again. The oxygen flag disappears, but the heart-rate flag remains. Try
+`None`: the report identifies missing data rather than treating it as a
+measurement. Restore the sample afterward.
+
+## 7. Test your assumptions
 
 From the folder containing `Cargo.toml`, run:
 
@@ -153,14 +196,18 @@ cargo test
 ```
 
 The tests in `src/vitals.rs` check recorded and missing values, invalid text,
-out-of-range percentages, and percentage boundaries. **Try it:** add a test
-that a negative heart rate such as `"-1"` returns an error, then run the
-tests again. The existing parsing uses `u16`, so the test should pass.
+out-of-range percentages, and percentage boundaries. The tests in
+`src/assessment.rs` check both sides of each illustrative threshold, exact
+boundaries, missing oxygen, and multiple flags. These tests check that the
+code matches the example rules, not that those rules are clinically valid.
+**Try it:** add a test that a negative heart rate such as `"-1"` returns an
+error, then run the tests again. The existing parsing uses `u16`, so the test
+should pass.
 
 ## Where to go next
 
 Extend the project in small steps: add an optional temperature, write tests for
 its input handling, or build a separate report module. Later, explore
 `HashMap`, file I/O, traits, and iterators when the application needs them.
-Keep examples fictional and avoid interpreting measurements as medical advice.
+Keep examples fictional and avoid treating the flags as medical advice.
 Use the repository's Discussions for questions and to share what you learned.

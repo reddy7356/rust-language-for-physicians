@@ -1,3 +1,4 @@
+mod assessment;
 mod patient;
 mod vitals;
 
@@ -9,6 +10,7 @@ fn main() {
         ("Avery", "72", Some("98")),
         ("Blair", "115", None),
         ("Casey", "not-a-number", Some("95")),
+        ("Drew", "125", Some("90")),
     ];
 
     let mut patients = Vec::new();
