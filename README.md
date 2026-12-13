@@ -15,21 +15,88 @@ included where useful.
 
 ## 1. Set up and run
 
-Install Rust and Cargo via [rustup](https://rustup.rs/) if needed. In VS Code,
-open **Terminal → New Terminal** and check:
+### Step 1: Install the tools
+
+1. Install [Visual Studio Code](https://code.visualstudio.com/). It is the
+   editor where you will read and change the code.
+2. Install Rust using the instructions at [rustup.rs](https://rustup.rs/).
+   Choose the instructions for your operating system and follow the installer.
+   This installs both the Rust compiler (`rustc`) and Cargo, the tool that
+   builds and runs Rust projects. Windows may also need the build tools
+   mentioned by the installer.
+3. If VS Code was already open, close and reopen it after installing Rust so
+   its terminal can pick up the installation.
+
+Already installed Rust? You can check it in Step 4.
+
+### Step 2: Download the project
+
+1. Open this repository's page on GitHub in your browser.
+2. Select the green **Code** button, then **Download ZIP**.
+3. Find the ZIP in your Downloads folder and extract it. The extracted folder
+   may be named `rust-language-for-physicians-main`.
+
+You do not need to install Git for these steps.
+
+### Step 3: Open the project in VS Code
+
+1. Open VS Code.
+2. Select **File → Open Folder...**.
+3. Select the *extracted* `rust-language-for-physicians-main` folder, not the
+   ZIP file, and choose **Open**. If prompted about trusting the folder, review
+   the prompt and choose whether to trust it.
+4. In the Explorer panel on the left, check that you can see `Cargo.toml` and
+   the `src` folder. If not, open the folder that contains them.
+5. Select **Terminal → New Terminal** from the top menu. A panel opens at the
+   bottom of VS Code. This is where you type commands and see their output.
+
+Click inside the terminal, type each command below, and press **Enter** after
+each one. Do not type the prompt (the text or symbol shown before the cursor).
+
+### Step 4: Check Rust and your folder
+
+In the VS Code terminal, run:
 
 ```sh
 rustc --version
 cargo --version
 ```
 
-Download or clone this repository, then open its folder in VS Code. In the
-terminal, change into that folder and run:
+Each command should print a version number. If either says the command was not
+found, complete the installation in Step 1 and reopen VS Code. If it still
+fails, consult the installation instructions for your operating system.
+
+Now check where the terminal is and which files it can see:
+
+```sh
+pwd
+ls
+```
+
+These commands work in macOS/Linux terminals and in Windows PowerShell, VS
+Code's usual Windows terminal. `pwd` shows the current folder; `ls` lists its
+contents. Look for `Cargo.toml` and `src` in the listing.
+
+If you do not see them, use **File → Open Folder...** to open the extracted
+project folder and select **Terminal → New Terminal** again. Alternatively,
+type `cd` followed by the path to the folder containing `Cargo.toml`, in
+quotes if the path contains spaces. For example, on macOS:
+
+```sh
+cd ~/Downloads/rust-language-for-physicians-main
+```
+
+The actual folder location or name may differ. Run `ls` again to confirm.
+
+### Step 5: Run the program
+
+With the terminal in the folder containing `Cargo.toml`, type:
 
 ```sh
 cargo run
 ```
 
+The first run compiles the program; subsequent runs rebuild it when needed.
 The end of the output should include:
 
 ```text
@@ -53,16 +120,15 @@ Cargo prints build messages as well; their details can vary. Casey's invalid
 input is reported before the patient reports because the program first loads
 all the samples, then prints the accepted records.
 
-**VS Code edits; it does not automatically run your code.** `rustc` is the
-compiler; Cargo manages and runs a project. If `cargo run` says it cannot find
-`Cargo.toml`, use `cd` to enter this repository's folder and try again. A
-standalone file can instead be compiled with `rustc hello.rs` and run as
-`./hello` on macOS/Linux or `.\hello.exe` in Windows PowerShell.
+**VS Code edits; it does not automatically run your code.** After changing a
+file, save it with **File → Save**, then run `cargo run` again in the
+terminal. If Cargo says it cannot find `Cargo.toml`, return to Step 4 and
+check the terminal's current folder.
 
 ## 2. Start with one measurement
 
 Read this standalone example; to try it without modifying the project, create
-`hello.rs` in a separate practice folder and use the `rustc` commands above:
+`hello.rs` in a separate practice folder:
 
 ```rust
 fn main() {
@@ -70,6 +136,17 @@ fn main() {
     println!("Heart rate: {} bpm", heart_rate);
 }
 ```
+
+Save the file. Open that practice folder in VS Code and open a new terminal as
+in Step 3. Check that `ls` shows `hello.rs`, then compile it:
+
+```sh
+rustc hello.rs
+```
+
+If compilation succeeds, run `./hello` on macOS/Linux or `.\hello.exe` in
+Windows PowerShell. The terminal should print `Heart rate: 72 bpm`. Here
+`hello.rs` is the source file; `rustc` produces a separate executable.
 
 `fn main()` is the program's entry point. `let` creates a binding, and
 `println!` prints a line; `!` marks a macro. Rust infers the integer type here.
