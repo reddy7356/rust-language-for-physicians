@@ -1,0 +1,166 @@
+# Rust for physicians: a practical tutorial
+
+Learn Rust by building a small patient-data program. This tutorial follows the
+domain-first approach in our lessons: start with a problem, introduce the Rust
+feature that solves it, and immediately try it. Some Python comparisons are
+included where useful.
+
+> **Education only:** This project uses fictional data. It is not a medical
+> device, does not assess patients or generate clinical alerts, and must not be
+> used for clinical decisions or with real patient information. A number
+> accepted by the program is not necessarily a valid or safe clinical reading.
+
+## 1. Set up and run
+
+Install Rust and Cargo via [rustup](https://rustup.rs/) if needed. In VS Code,
+open **Terminal → New Terminal** and check:
+
+```sh
+rustc --version
+cargo --version
+```
+
+Download or clone this repository, then open its folder in VS Code. In the
+terminal, change into that folder and run:
+
+```sh
+cargo run
+```
+
+The end of the output should include:
+
+```text
+Could not load Casey: invalid heart rate: invalid digit found in string
+Patient: Avery
+  Heart rate: 72 bpm
+  Oxygen saturation: 98%
+Patient: Blair
+  Heart rate: 115 bpm
+  Oxygen saturation: not recorded
+```
+
+Cargo prints build messages as well; their details can vary. Casey's invalid
+input is reported before the patient reports because the program first loads
+all the samples, then prints the accepted records.
+
+**VS Code edits; it does not automatically run your code.** `rustc` is the
+compiler; Cargo manages and runs a project. If `cargo run` says it cannot find
+`Cargo.toml`, use `cd` to enter this repository's folder and try again. A
+standalone file can instead be compiled with `rustc hello.rs` and run as
+`./hello` on macOS/Linux or `.\hello.exe` in Windows PowerShell.
+
+## 2. Start with one measurement
+
+Read this standalone example; to try it without modifying the project, create
+`hello.rs` in a separate practice folder and use the `rustc` commands above:
+
+```rust
+fn main() {
+    let heart_rate = 72;
+    println!("Heart rate: {} bpm", heart_rate);
+}
+```
+
+`fn main()` is the program's entry point. `let` creates a binding, and
+`println!` prints a line; `!` marks a macro. Rust infers the integer type here.
+Unlike Python, bindings are immutable by default: use `let mut` if you need to
+change the value.
+
+**Try it:** change `72` to another fictional value, compile, and run again.
+Then try assigning a second value to `heart_rate`; read the compiler message
+and fix it using `mut`.
+
+## 3. Represent missing data
+
+An unrecorded oxygen saturation is not the same as zero. Rust's `Option<T>`
+expresses this distinction explicitly:
+
+```rust
+let recorded: Option<u8> = Some(98);
+let missing: Option<u8> = None;
+```
+
+Here `u8` is an unsigned 8-bit integer. In `src/vitals.rs`, `Vitals` stores
+heart rate as `u16` and oxygen saturation as `Option<u8>`. In
+`src/patient.rs`, `match` handles both possibilities:
+
+```rust
+match self.vitals.oxygen_saturation {
+    Some(value) => println!("  Oxygen saturation: {value}%"),
+    None => println!("  Oxygen saturation: not recorded"),
+}
+```
+
+Unlike a Python `None` check, Rust requires the `match` to cover all variants.
+**Try it:** change Blair's `None` in `src/main.rs` to `Some("97")`, run the
+program, and then change it back. Notice that the sample contains text; the
+stored measurement is a number.
+
+## 4. Parse text and handle errors
+
+In real programs, input may not be a number. `Vitals::from_text` parses text
+into numbers and returns `Result<Vitals, String>`: `Ok(vitals)` on success or
+`Err(message)` on failure. In `src/vitals.rs`:
+
+```rust
+let heart_rate = heart_rate
+    .parse::<u16>()
+    .map_err(|error| format!("invalid heart rate: {error}"))?;
+```
+
+`parse` can fail, `map_err` adds context, and `?` returns the error to the
+caller instead of continuing. Oxygen saturation is also checked to be in the
+representable percentage range 0–100; this is a data-format check, **not** a
+clinical assessment. `u16` rejects negative and out-of-range integers, but
+the program does not check whether a heart rate is clinically plausible.
+`main` uses `match` to print errors and keep processing other samples.
+
+**Try it:** change Casey's heart rate to `"80"` and run again. Then give Casey
+an oxygen saturation of `Some("101")` and observe the error. Restore the
+original samples when finished.
+
+## 5. Organize patients and understand ownership
+
+The project is small enough to explore file by file:
+
+```text
+Cargo.toml       project metadata
+src/main.rs      fictional samples, loading, and reporting
+src/vitals.rs    measurements, parsing, and tests
+src/patient.rs   patient type and report method
+```
+
+`mod vitals;` tells Rust to load the module from `src/vitals.rs`; it does not
+create the file. `use` brings names into scope, while `pub` makes selected
+items accessible to other modules.
+
+`Patient` groups a name and `Vitals` in a `struct`. `Patient::new` creates an
+owned `String` from a borrowed `&str` and takes ownership of `Vitals`. Patients
+are stored in a `Vec<Patient>`. `for patient in &patients` borrows the
+collection rather than consuming it, and `print_report(&self)` borrows each
+patient so the report can read it without taking ownership.
+
+**Try it:** add another fictional tuple to `samples` in `src/main.rs`, run the
+program, and trace it from text to `Vitals`, then `Patient`, then report.
+What happens if its oxygen saturation is `None`?
+
+## 6. Test your assumptions
+
+From the folder containing `Cargo.toml`, run:
+
+```sh
+cargo test
+```
+
+The tests in `src/vitals.rs` check recorded and missing values, invalid text,
+out-of-range percentages, and percentage boundaries. **Try it:** add a test
+that a negative heart rate such as `"-1"` returns an error, then run the
+tests again. The existing parsing uses `u16`, so the test should pass.
+
+## Where to go next
+
+Extend the project in small steps: add an optional temperature, write tests for
+its input handling, or build a separate report module. Later, explore
+`HashMap`, file I/O, traits, and iterators when the application needs them.
+Keep examples fictional and avoid interpreting measurements as medical advice.
+Use the repository's Discussions for questions and to share what you learned.
